@@ -201,6 +201,12 @@ void UIWidgets_DrawEquilateralTriangle(int32 x, int32 y, int32 size, uint8 sizeM
 }
 void UIWidgets_DrawParallelogram(int32 x, int32 y, int32 width, int32 height, int32 edgeSize, int32 red, int32 green, int32 blue)
 {
+    UIWidgets_DrawParallelogramScreen(ScreenInfo, x, y, width, height, edgeSize, red, green, blue);
+}
+
+void UIWidgets_DrawParallelogramScreen(RSDKScreenInfo *screen, int32 x, int32 y, int32 width, int32 height, int32 edgeSize, int32 red, int32 green,
+                                       int32 blue)
+{
     Vector2 verts[4];
 
     verts[0].x = x - (width << 15);
@@ -230,8 +236,8 @@ void UIWidgets_DrawParallelogram(int32 x, int32 y, int32 width, int32 height, in
         RSDK.DrawLine(verts[3].x, verts[3].y, verts[0].x, verts[0].y, clr, 0xFF, INK_NONE, false);
     }
     else {
-        int32 sx = ScreenInfo->position.x << 16;
-        int32 sy = ScreenInfo->position.y << 16;
+        int32 sx = screen->position.x << 16;
+        int32 sy = screen->position.y << 16;
         verts[1].y -= sy;
         verts[2].y -= sy;
         verts[3].y -= sy;

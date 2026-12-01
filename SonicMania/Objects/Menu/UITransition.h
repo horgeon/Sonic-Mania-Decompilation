@@ -30,6 +30,7 @@ void UITransition_Update(void);
 void UITransition_LateUpdate(void);
 void UITransition_StaticUpdate(void);
 void UITransition_Draw(void);
+void UITransition_DrawShapesScreen(RSDKScreenInfo *screen);
 void UITransition_Create(void *data);
 void UITransition_StageLoad(void);
 #if GAME_INCLUDE_EDITOR

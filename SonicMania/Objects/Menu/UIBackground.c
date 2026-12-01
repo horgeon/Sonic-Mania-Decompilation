@@ -20,6 +20,8 @@ void UIBackground_LateUpdate(void) {}
 
 void UIBackground_StaticUpdate(void) {}
 
+void UIBackground_DrawScreen(RSDKScreenInfo *screen);
+
 void UIBackground_Draw(void)
 {
     RSDK_THIS(UIBackground);
@@ -45,6 +47,28 @@ void UIBackground_DrawNormal(void)
 {
     RSDK_THIS(UIBackground);
 
+    // Draw top screen first, as its re-used in the bottom screen.
+    UIBackground_DrawScreen(ScreenInfo);
+
+#if RETRO_REV0U
+    if (sku_platform == PLATFORM_CTR) {
+        if (!UIDialog->activeDialog) {
+            RSDK.SetCurrentScreen(1);
+            RSDKScreenInfo *bottom = RSDK.GetScreenInfo(1);
+            if (bottom) {
+                RSDK.SetClipBounds(1, 0, 0, bottom->size.x, bottom->size.y);
+                UIBackground_DrawScreen(bottom);
+            }
+            RSDK.SetCurrentScreen(0);
+        }
+    }
+#endif
+}
+
+void UIBackground_DrawScreen(RSDKScreenInfo *screen)
+{
+    RSDK_THIS(UIBackground);
+
     color *colorPtrs = UIBackground->activeColors;
 
     Vector2 drawPos;
@@ -52,21 +76,21 @@ void UIBackground_DrawNormal(void)
 
     drawPos.x = ((RSDK.Sin512(self->timer) >> 3) + 112) * RSDK.Sin256(self->timer) >> 8;
     drawPos.y = ((RSDK.Sin512(self->timer) >> 3) + 112) * RSDK.Cos256(self->timer) >> 8;
-    RSDK.DrawCircleOutline(ScreenInfo->center.x, ScreenInfo->center.y, (RSDK.Sin512(self->timer) >> 3) + 108, (RSDK.Sin512(self->timer) >> 3) + 116,
+    RSDK.DrawCircleOutline(screen->center.x, screen->center.y, (RSDK.Sin512(self->timer) >> 3) + 108, (RSDK.Sin512(self->timer) >> 3) + 116,
                            colorPtrs[1], 0xFF, INK_NONE, true);
 
-    RSDK.DrawCircle(drawPos.x + ScreenInfo->center.x, drawPos.y + ScreenInfo->center.y, 32, colorPtrs[1], 0xFF, INK_NONE, true);
-    RSDK.DrawCircle(ScreenInfo->center.x - drawPos.x, ScreenInfo->center.y - drawPos.y, 16, colorPtrs[1], 0xFF, INK_NONE, true);
-    RSDK.DrawCircle(drawPos.x + ScreenInfo->center.x, drawPos.y + ScreenInfo->center.y, 26, colorPtrs[1], 0xFF, INK_NONE, true);
+    RSDK.DrawCircle(drawPos.x + screen->center.x, drawPos.y + screen->center.y, 32, colorPtrs[1], 0xFF, INK_NONE, true);
+    RSDK.DrawCircle(screen->center.x - drawPos.x, screen->center.y - drawPos.y, 16, colorPtrs[1], 0xFF, INK_NONE, true);
+    RSDK.DrawCircle(drawPos.x + screen->center.x, drawPos.y + screen->center.y, 26, colorPtrs[1], 0xFF, INK_NONE, true);
 
     drawPos.x = ((RSDK.Cos512(self->timer) >> 3) + 144) * RSDK.Cos256(self->timer) >> 8;
     drawPos.y = ((RSDK.Cos512(self->timer) >> 3) + 144) * RSDK.Sin256(self->timer) >> 8;
-    RSDK.DrawCircleOutline(ScreenInfo->center.x, ScreenInfo->center.y, (RSDK.Cos512(self->timer) >> 3) + 140, (RSDK.Cos512(self->timer) >> 3) + 148,
+    RSDK.DrawCircleOutline(screen->center.x, screen->center.y, (RSDK.Cos512(self->timer) >> 3) + 140, (RSDK.Cos512(self->timer) >> 3) + 148,
                            colorPtrs[2], 0xFF, INK_NONE, true);
 
-    RSDK.DrawCircle(drawPos.x + ScreenInfo->center.x, drawPos.y + ScreenInfo->center.y, 32, colorPtrs[2], 0xFF, INK_NONE, true);
-    RSDK.DrawCircle(ScreenInfo->center.x - drawPos.x, ScreenInfo->center.y - drawPos.y, 16, colorPtrs[2], 0xFF, INK_NONE, true);
-    RSDK.DrawCircle(drawPos.x + ScreenInfo->center.x, drawPos.y + ScreenInfo->center.y, 26, colorPtrs[0], 0xFF, INK_NONE, true);
+    RSDK.DrawCircle(drawPos.x + screen->center.x, drawPos.y + screen->center.y, 32, colorPtrs[2], 0xFF, INK_NONE, true);
+    RSDK.DrawCircle(screen->center.x - drawPos.x, screen->center.y - drawPos.y, 16, colorPtrs[2], 0xFF, INK_NONE, true);
+    RSDK.DrawCircle(drawPos.x + screen->center.x, drawPos.y + screen->center.y, 26, colorPtrs[0], 0xFF, INK_NONE, true);
 }
 
 #if GAME_INCLUDE_EDITOR

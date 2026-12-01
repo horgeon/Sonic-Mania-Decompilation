@@ -1525,6 +1525,8 @@ typedef struct {
     void (*GetDisplayInfo)(int32 *displayID, int32 *width, int32 *height, int32 *refreshRate, char *text);
     void (*GetWindowSize)(int32 *width, int32 *height);
     int32 (*SetScreenSize)(uint8 screenID, uint16 width, uint16 height);
+    void (*SetCurrentScreen)(uint8 screenID);
+    RSDKScreenInfo *(*GetScreenInfo)(uint8 screenID);
     void (*SetClipBounds)(uint8 screenID, int32 x1, int32 y1, int32 x2, int32 y2);
 #if RETRO_REV02
     void (*SetScreenVertices)(uint8 startVert2P_S1, uint8 startVert2P_S2, uint8 startVert3P_S1, uint8 startVert3P_S2, uint8 startVert3P_S3);

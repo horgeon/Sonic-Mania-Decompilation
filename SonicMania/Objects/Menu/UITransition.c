@@ -90,6 +90,24 @@ void UITransition_DrawShapes(void)
 {
     RSDK_THIS(UITransition);
 
+#if RETRO_REV0U
+    if (sku_platform == PLATFORM_CTR) {
+        RSDK.SetCurrentScreen(1);
+        RSDKScreenInfo *bottom = RSDK.GetScreenInfo(1);
+        if (bottom) {
+            RSDK.SetClipBounds(1, 0, 0, bottom->size.x, bottom->size.y);
+            UITransition_DrawShapesScreen(bottom);
+        }
+        RSDK.SetCurrentScreen(0);
+    }
+#endif
+
+    UITransition_DrawShapesScreen(ScreenInfo);
+}
+
+void UITransition_DrawShapesScreen(RSDKScreenInfo *screen)
+{
+    RSDK_THIS(UITransition);
     Vector2 positions[3];
     uint32 colors[3];
 
@@ -97,8 +115,8 @@ void UITransition_DrawShapes(void)
     colors[1] = 0x1888F0;
     colors[2] = 0xE82858;
 
-    int32 screenCenterX = (ScreenInfo->position.x + ScreenInfo->center.x) << 16;
-    int32 screenCenterY = (ScreenInfo->position.y + ScreenInfo->center.y) << 16;
+    int32 screenCenterX = (screen->position.x + screen->center.x) << 16;
+    int32 screenCenterY = (screen->position.y + screen->center.y) << 16;
     positions[0].x      = screenCenterX + self->drawPos[0].x - 0xF00000;
     positions[0].y      = screenCenterY + self->drawPos[0].y;
     positions[1].x      = screenCenterX + self->drawPos[1].x;
@@ -107,8 +125,8 @@ void UITransition_DrawShapes(void)
     positions[2].y      = screenCenterY + self->drawPos[2].y;
 
     for (int32 i = 0; i < 3; ++i) {
-        UIWidgets_DrawParallelogram(positions[i].x, positions[i].y, 0, SCREEN_YSIZE, SCREEN_YSIZE, (colors[i] >> 16) & 0xFF, (colors[i] >> 8) & 0xFF,
-                                    colors[i] & 0xFF);
+        UIWidgets_DrawParallelogramScreen(screen, positions[i].x, positions[i].y, 0, SCREEN_YSIZE, SCREEN_YSIZE, (colors[i] >> 16) & 0xFF,
+                                          (colors[i] >> 8) & 0xFF, colors[i] & 0xFF);
     }
 }
 

@@ -256,6 +256,19 @@ void UISaveSlot_Draw(void)
     }
 
     RSDK.DrawCircle(ScreenInfo->center.x, ScreenInfo->center.y, self->fxRadius, 0x000000, self->alpha, INK_ALPHA, true);
+
+#if RETRO_REV0U
+    if (sku_platform == PLATFORM_CTR && self->fxRadius > 0 && self->alpha > 0) {
+        RSDKScreenInfo *bottom = RSDK.GetScreenInfo(1);
+        int32 topWidth         = ScreenInfo->size.x;
+        if (bottom) {
+            int32 radius = self->fxRadius * bottom->size.x / topWidth;
+            RSDK.SetCurrentScreen(1);
+            RSDK.DrawCircle(bottom->center.x, bottom->center.y, radius, 0x000000, self->alpha, INK_ALPHA, true);
+            RSDK.SetCurrentScreen(0);
+        }
+    }
+#endif
 }
 
 void UISaveSlot_Create(void *data)

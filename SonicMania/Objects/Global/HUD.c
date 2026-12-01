@@ -78,10 +78,160 @@ void HUD_LateUpdate(void)
 
 void HUD_StaticUpdate(void) {}
 
+#if RETRO_REV0U
+// 3DS bottom screen properties
+#define HUD_BOTTOM_WIDTH (320)
+#define HUD_BOTTOM_HEIGHT (240)
+
+// Define HUD element background's properties
+#define HUD_BANNER_WIDTH (224)
+#define HUD_BANNER_HEIGHT (52)
+#define HUD_BANNER_EDGE (40)
+
+#define HUD_COLOR_TIME (0x2A6CF0)
+#define HUD_COLOR_RINGS (0xF8C820)
+#define HUD_COLOR_LIVES (0xE8333C)
+
+// Define HUD element's properties
+#define HUD_ROW_CENTER_TIME (40)
+#define HUD_ROW_CENTER_RINGS (120)
+#define HUD_ROW_CENTER_LIVES (200)
+#define HUD_LABEL_X (48)
+#define HUD_VALUE_RIGHT (262) //280
+#define HUD_TIME_X (HUD_VALUE_RIGHT - 102)
+#define HUD_COUNT_X (HUD_VALUE_RIGHT - 5)
+
+// Draw HUD background as a derivative of dialog color
+void HUD_DrawBottomBackdrop(void)
+{
+    RSDK.FillScreen(0x0A1438, 255, 255, 255);
+
+    Vector2 stripe[4];
+    for (int32 x = -HUD_BOTTOM_HEIGHT; x < HUD_BOTTOM_WIDTH; x += 44) {
+        stripe[0].x = TO_FIXED(x);
+        stripe[0].y = TO_FIXED(HUD_BOTTOM_HEIGHT);
+        stripe[1].x = TO_FIXED(x + 20);
+        stripe[1].y = TO_FIXED(HUD_BOTTOM_HEIGHT);
+        stripe[2].x = TO_FIXED(x + 20 + HUD_BOTTOM_HEIGHT);
+        stripe[2].y = 0;
+        stripe[3].x = TO_FIXED(x + HUD_BOTTOM_HEIGHT);
+        stripe[3].y = 0;
+        RSDK.DrawFace(stripe, 4, 0x10, 0x20, 0x50, 0xFF, INK_NONE);
+    }
+}
+
+// Draw HUD element background
+void HUD_DrawBottomBanner(int32 y, color shadow)
+{
+    const int32 x = HUD_BOTTOM_WIDTH / 2, offset = 4;
+    RSDKScreenInfo *screen = RSDK.GetScreenInfo(1);
+
+    UIWidgets_DrawParallelogramScreen(screen, TO_FIXED(x + offset), TO_FIXED(y + offset), HUD_BANNER_WIDTH, HUD_BANNER_HEIGHT, HUD_BANNER_EDGE,
+                                      (shadow >> 16) & 0xFF, (shadow >> 8) & 0xFF, shadow & 0xFF);
+    UIWidgets_DrawParallelogramScreen(screen, TO_FIXED(x), TO_FIXED(y), HUD_BANNER_WIDTH, HUD_BANNER_HEIGHT, HUD_BANNER_EDGE, 0, 0, 0);
+}
+#endif
+
 void HUD_Draw(void)
 {
     RSDK_THIS(HUD);
     EntityPlayer *player = RSDK_GET_ENTITY(SceneInfo->currentScreenID, Player);
+
+#if RETRO_REV0U
+    if (sku_platform == PLATFORM_CTR) {
+        RSDK.SetCurrentScreen(1);
+        RSDK.SetClipBounds(1, 0, 0, HUD_BOTTOM_WIDTH, HUD_BOTTOM_HEIGHT);
+
+        HUD_DrawBottomBackdrop();
+        HUD_DrawBottomBanner(HUD_ROW_CENTER_TIME, HUD_COLOR_TIME);
+        HUD_DrawBottomBanner(HUD_ROW_CENTER_RINGS, HUD_COLOR_RINGS);
+        HUD_DrawBottomBanner(HUD_ROW_CENTER_LIVES, HUD_COLOR_LIVES);
+
+        Vector2 bottomPos;
+
+        // Time
+        bottomPos.x = TO_FIXED(HUD_LABEL_X);
+        bottomPos.y = TO_FIXED(HUD_ROW_CENTER_TIME - 7);
+#if GAME_VERSION != VER_100
+        self->hudElementsAnimator.frameID = self->timeFlashFrame + 1;
+#else
+        self->hudElementsAnimator.frameID = 1;
+#endif
+        RSDK.DrawSprite(&self->hudElementsAnimator, &bottomPos, true);
+
+        if (!self->enableTimeFlash || Zone->persistentTimer & 8) {
+            bottomPos.x = TO_FIXED(HUD_TIME_X + 52);
+            bottomPos.y = TO_FIXED(HUD_ROW_CENTER_TIME - 9);
+            self->hudElementsAnimator.frameID = 12;
+            RSDK.DrawSprite(&self->hudElementsAnimator, &bottomPos, true);
+
+            bottomPos.x = TO_FIXED(HUD_TIME_X + 97);
+            bottomPos.y = TO_FIXED(HUD_ROW_CENTER_TIME + 7);
+            HUD_DrawNumbersBase10(&bottomPos, SceneInfo->milliseconds, 2);
+            bottomPos.x -= TO_FIXED(9);
+            HUD_DrawNumbersBase10(&bottomPos, SceneInfo->seconds, 2);
+            bottomPos.x -= TO_FIXED(9);
+#if MANIA_USE_PLUS
+            if (SceneInfo->minutes > 9 && globals->medalMods & MEDAL_NOTIMEOVER)
+                HUD_DrawNumbersBase10(&bottomPos, SceneInfo->minutes, 2);
+            else
+#endif
+                HUD_DrawNumbersBase10(&bottomPos, SceneInfo->minutes, 1);
+        }
+
+        // Rings
+        bottomPos.x = TO_FIXED(HUD_LABEL_X);
+        bottomPos.y = TO_FIXED(HUD_ROW_CENTER_RINGS - 7);
+        self->hudElementsAnimator.frameID = self->ringFlashFrame + 3;
+        RSDK.DrawSprite(&self->hudElementsAnimator, &bottomPos, true);
+
+        if (!self->enableRingFlash || Zone->persistentTimer & 8) {
+            bottomPos.x = TO_FIXED(HUD_COUNT_X);
+            bottomPos.y = TO_FIXED(HUD_ROW_CENTER_RINGS + 7);
+            if (player->hyperRing)
+                HUD_DrawNumbersHyperRing(&bottomPos, player->rings);
+            else
+                HUD_DrawNumbersBase10(&bottomPos, player->rings, 0);
+        }
+
+        // Lives
+        bottomPos.x = TO_FIXED(HUD_LABEL_X);
+        bottomPos.y = TO_FIXED(HUD_ROW_CENTER_LIVES + 8);
+        self->lifeIconAnimator.frameID = HUD_CharacterIndexFromID(player->characterID);
+        if (self->lifeIconAnimator.frameID < 0)
+            self->lifeIconAnimator.frameID = 0;
+        RSDK.DrawSprite(&self->lifeIconAnimator, &bottomPos, true);
+
+        self->hudElementsAnimator.frameID = 14;
+        RSDK.DrawSprite(&self->hudElementsAnimator, &bottomPos, true);
+
+        bottomPos.x = TO_FIXED(HUD_COUNT_X);
+        HUD_DrawNumbersBase10(&bottomPos, player->lives, 0);
+
+        if (SceneInfo->state == ENGINESTATE_PAUSED || SceneInfo->state == ENGINESTATE_FROZEN) {
+            RSDKScreenInfo *bottom = RSDK.GetScreenInfo(1);
+            if (bottom) {
+                // Grey-scale the bottom screen buffer.
+                uint16 *pixels = bottom->frameBuffer;
+                int32 count = bottom->pitch * bottom->size.y;
+                for (int32 i = 0; i < count; ++i) {
+                    uint16 c = pixels[i];
+                    int32 r = ((c >> 11) & 0x1F) * 255 / 31;
+                    int32 g = ((c >> 5) & 0x3F) * 255 / 63;
+                    int32 b = (c & 0x1F) * 255 / 31;
+                    int32 gray = (r * 299 + g * 587 + b * 114) / 1000;
+                    int32 r5 = gray * 31 / 255;
+                    int32 g6 = gray * 63 / 255;
+                    int32 b5 = gray * 31 / 255;
+                    pixels[i] = (uint16)((r5 << 11) | (g6 << 5) | b5);
+                }
+            }
+        }
+
+        RSDK.SetCurrentScreen(0);
+        return;
+    }
+#endif
 
     Vector2 drawPos;
     Vector2 scorePos, timePos, ringPos, lifePos;
